@@ -16,9 +16,12 @@ class SignInRequest(BaseModel):
     email: EmailStr
     password: str = Field(min_length=1, max_length=128)
 
-def _headers() -> dict[str, str]:
-    if not SUPABASE_ANON_KEY:
+def _require_supabase_config() -> None:
+    if not SUPABASE_URL or not SUPABASE_ANON_KEY:
         raise HTTPException(status_code=503, detail="Supabase Auth is not configured")
+
+def _headers() -> dict[str, str]:
+    _require_supabase_config()
     return {"apikey": SUPABASE_ANON_KEY, "Content-Type": "application/json"}
 
 def _bearer(authorization: str | None) -> str:
@@ -27,6 +30,7 @@ def _bearer(authorization: str | None) -> str:
     return authorization.split(" ", 1)[1].strip()
 
 async def _user(token: str) -> dict:
+    _require_supabase_config()
     headers = {"apikey": SUPABASE_ANON_KEY, "Authorization": f"Bearer {token}"}
     async with httpx.AsyncClient(timeout=15) as client:
         r = await client.get(f"{SUPABASE_URL}/auth/v1/user", headers=headers)
