@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import hmac
 from datetime import datetime, timezone
 from typing import Any
 
@@ -246,7 +247,10 @@ def _normalize_evidence_lab(payload: dict[str, Any]) -> dict[str, Any]:
 
 
 def _check_token(token: str | None) -> None:
-    if MT4_INGEST_TOKEN and token != MT4_INGEST_TOKEN:
+    # Fail closed: an unset server secret must never make public ingestion anonymous.
+    if not MT4_INGEST_TOKEN:
+        raise HTTPException(status_code=503, detail="MT4 ingestion is not configured")
+    if not token or not hmac.compare_digest(token, MT4_INGEST_TOKEN):
         raise HTTPException(status_code=401, detail="Invalid MT4 ingestion token")
 
 
