@@ -19,9 +19,14 @@ Use `Bitey_SBT_MultiModel_Engine_v1_31.mq4` for integrated telemetry. The EA rep
 1. Compile the v1.31 EA in MetaEditor.
 2. In MT4, open **Tools → Options → Expert Advisors** and add this origin to **Allow WebRequest for listed URL**:
    `https://bitey-system-bots-trading.raylerr481.workers.dev`
-3. Keep `InpSbtTelemetryEnabled=true`. If the backend has `MT4_INGEST_TOKEN` configured, enter the same token in `InpSbtToken`; never publish that token.
+3. In the Render service environment, configure a long random secret as `MT4_INGEST_TOKEN`. This is mandatory: the API now rejects ingestion with HTTP 503 if the server secret is missing and HTTP 401 if the supplied token is wrong. Set the exact same value in the EA's `InpSbtToken`; never put it in GitHub, browser JavaScript, screenshots or public messages.
 4. Attach the EA to the intended demo chart and check the Experts log for `SBT TELEMETRY OK | HTTP=200`.
 5. Open `/api/v1/mt4/health` on the Worker URL. It should show `connected: true` after the first accepted snapshot; until then, the UI should say it is awaiting telemetry.
+
+## Security status — important
+
+- The POST ingestion endpoints require the server-side `MT4_INGEST_TOKEN` and fail closed if it is not configured.
+- The current GET endpoints `/api/v1/mt4/active-bot` and `/api/v1/mt4/trades` still need authenticated, per-user access control before they are suitable for exposing private account details or trade history publicly. Do not share these GET endpoints as private dashboards until that protection is implemented. The public `/health` response should remain limited to non-sensitive status fields.
 
 ## Safety and limitations
 
